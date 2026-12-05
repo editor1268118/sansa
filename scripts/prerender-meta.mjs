@@ -1,6 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 const routes = JSON.parse(fs.readFileSync("src/data/routes.json", "utf8"));
+// Emit a physical entry for file-based hosts without adding admin to the sitemap.
+const documents = {
+  ...routes,
+  "/admin": {
+    title: "Admin dashboard | SANSA Hospital",
+    description: "Restricted access for SANSA Hospital administration.",
+    noindex: true,
+    nofollow: true,
+  },
+};
 const base = fs.readFileSync("dist/index.html", "utf8");
 const escape = (value) =>
   value
@@ -8,14 +18,14 @@ const escape = (value) =>
     .replaceAll('"', "&quot;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
-for (const [route, meta] of Object.entries(routes)) {
+for (const [route, meta] of Object.entries(documents)) {
   let html = base.replace(
     /<title>[^<]*<\/title>/,
     `<title>${escape(meta.title)}</title>`,
   );
   for (const [name, content] of Object.entries({
     description: meta.description,
-    robots: meta.noindex ? "noindex, follow" : "index, follow",
+    robots: meta.nofollow ? "noindex, nofollow" : meta.noindex ? "noindex, follow" : "index, follow",
     "og:title": meta.title,
     "og:description": meta.description,
     "og:url": "https://www.sansahospital.com" + route,
@@ -37,5 +47,5 @@ for (const [route, meta] of Object.entries(routes)) {
   fs.writeFileSync(target, html);
 }
 console.log(
-  `Generated initial SEO metadata for ${Object.keys(routes).length} route documents.`,
+  `Generated initial SEO metadata for ${Object.keys(documents).length} route documents (including restricted admin).`,
 );

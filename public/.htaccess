@@ -1,0 +1,7 @@
+# Apache/LiteSpeed: send direct admin visits to the generated application entry.
+# These rules do not forward API requests to the HTML app.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^admin/index\.html$ - [L]
+  RewriteRule ^admin(?:/.*)?$ admin/index.html [L]
+</IfModule>

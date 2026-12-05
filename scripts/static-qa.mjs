@@ -16,6 +16,11 @@ for(const [route,meta]of Object.entries(routes)){
  assert.ok(!html.includes('aggregateRating'),'Unverified rating retained');
 }
 const sitemap=fs.readFileSync('dist/sitemap.xml','utf8');for(const [route,meta]of Object.entries(routes)){const included=sitemap.includes('<loc>https://www.sansahospital.com'+route+'</loc>');assert.equal(included,!meta.noindex,'Sitemap '+route);}
+const adminHtml=fs.readFileSync('dist/admin/index.html','utf8');
+assert.match(adminHtml,/<title>Admin dashboard \| SANSA Hospital<\/title>/);
+assert.match(adminHtml,/name="robots"\s+content="noindex, nofollow"/);
+assert.ok(!sitemap.includes('<loc>https://www.sansahospital.com/admin</loc>'));
+assert.ok(fs.readFileSync('dist/.htaccess','utf8').includes('admin/index.html'));
 const robots=fs.readFileSync('dist/robots.txt','utf8');assert.ok(robots.includes('Disallow: /thank-you'));assert.ok(!robots.includes('Disallow: https:'));
 const output={initialMetadataDocuments:Object.keys(routes).length,sitemapUrls:(sitemap.match(/<loc>/g)||[]).length,trackingIdsPreserved:5,unverifiedRatingsRemoved:true,robots:true};
 fs.writeFileSync('docs/qa/static-results.json',JSON.stringify(output,null,2));console.log('PASS',JSON.stringify(output));

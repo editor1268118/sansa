@@ -21,6 +21,8 @@ For Vite development, run `npm.cmd run admin:server` and `npm.cmd run dev` in se
 
 ## Deploy the same website service
 
+The build emits `dist/admin/index.html` with noindex metadata, and `public/.htaccess` adds direct `/admin` routing on Apache/LiteSpeed. Upload hidden files along with `dist` when using a file-based host. This makes the login page address available; it does not replace the running Node backend required below.
+
 The website host must run a persistent Node process with a persistent disk. A static-only `dist` deployment cannot execute login or store shared statistics. These files configure the application; hosting still needs to run its start command.
 
 1. Deploy this repository to a Node-capable website host. Build with `npm run build` and start with `npm start`. The process serves `dist`, `/admin` and `/admin-api` together. The host can set `PORT` (default 3000) and `HOST` (default 0.0.0.0).
