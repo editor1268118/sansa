@@ -8,11 +8,15 @@ import {
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { createStore } from "./store.mjs";
+import { createStaticHandler } from "./static.mjs";
 
 export function hashPassword(password, salt = randomBytes(16).toString("hex")) {
   return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
 }
 export function createAdminServer(config) {
+  const serveWebsite = config.webRoot
+    ? createStaticHandler(config.webRoot)
+    : null;
   if (
     !config.passwordHash ||
     !/^[a-f0-9]{32}:[a-f0-9]{128}$/.test(config.passwordHash)
@@ -55,6 +59,11 @@ export function createAdminServer(config) {
   timer.unref();
   store.prune();
   const server = http.createServer(async (req, res) => {
+    if (
+      serveWebsite &&
+      !new URL(req.url, "http://localhost").pathname.startsWith("/admin-api")
+    )
+      return serveWebsite(req, res);
     const origin = req.headers.origin;
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -234,22 +243,26 @@ export function createAdminServer(config) {
   });
   return server;
 }
-if (
-  process.argv[1] &&
-  fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
-) {
-  const server = createAdminServer({
+export function configFromEnv() {
+  return {
     username: process.env.ADMIN_USER || "admin",
     passwordHash: process.env.ADMIN_PASSWORD_HASH,
     database: process.env.ADMIN_DATABASE || "server/data/sansa.sqlite",
     origins: (
-      process.env.ADMIN_ORIGINS || "http://localhost:5173,http://127.0.0.1:5173"
+      process.env.ADMIN_ORIGINS ||
+      "https://www.sansahospital.com,https://sansahospital.com,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000"
     )
       .split(",")
       .map((s) => s.trim()),
     secure: process.env.NODE_ENV === "production",
     trustProxy: process.env.ADMIN_TRUST_PROXY === "true",
-  });
+  };
+}
+if (
+  process.argv[1] &&
+  fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
+) {
+  const server = createAdminServer(configFromEnv());
   server.listen(
     Number(process.env.ADMIN_PORT || 8787),
     process.env.ADMIN_HOST || "127.0.0.1",

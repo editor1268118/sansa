@@ -4,9 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "start": "node --env-file-if-exists=.env.admin.local server/website.mjs",
     "admin:setup": "node server/setup.mjs",
     "admin:server": "node --env-file=.env.admin.local server/admin-server.mjs",
-    "admin:test": "node --test server/admin.test.mjs",
+    "admin:test": "node --test server/*.test.mjs",
     "dev": "vite",
     "build": "node generate-sitemap.js && vite build && node scripts/prerender-meta.mjs",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",

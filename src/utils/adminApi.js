@@ -1,7 +1,5 @@
-export const adminApiBase = (import.meta.env.VITE_ADMIN_API_URL || "").replace(
-  /\/$/,
-  "",
-);
+// Website, dashboard and tracking always share the current origin.
+export const adminApiBase = "";
 export async function adminRequest(path, options = {}) {
   const response = await fetch(`${adminApiBase}/admin-api${path}`, {
     credentials: "include",

@@ -5,7 +5,7 @@ const password = randomBytes(24).toString("base64url");
 try {
   writeFileSync(
     ".env.admin.local",
-    `ADMIN_USER=admin\nADMIN_PASSWORD_HASH=${hashPassword(password)}\nADMIN_ORIGINS=http://localhost:5173,http://127.0.0.1:5173\n`,
+    `ADMIN_USER=admin\nADMIN_PASSWORD_HASH=${hashPassword(password)}\nADMIN_ORIGINS=https://www.sansahospital.com,https://sansahospital.com,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000\n`,
     { flag: "wx", mode: 0o600 },
   );
   console.log(

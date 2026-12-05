@@ -1,7 +1,7 @@
-# Add this location inside the EXISTING HTTPS api.sansahospital.com server block.
-# Keep all existing email API locations unchanged.
-location /admin-api/ {
-    proxy_pass http://127.0.0.1:8787;
+# Add this location inside the HTTPS sansahospital.com / www.sansahospital.com
+# server block. One Node service serves the website, /admin and /admin-api.
+location / {
+    proxy_pass http://127.0.0.1:3000;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-Proto $scheme;

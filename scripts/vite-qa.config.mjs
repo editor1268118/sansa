@@ -5,6 +5,5 @@ export default {
   cacheDir: ".vite-qa-cache",
   define: {
     "import.meta.env.VITE_RECAPTCHA_SITE_KEY": '"qa-only-site-key"',
-    "import.meta.env.VITE_ADMIN_API_URL": '""',
   },
 };
