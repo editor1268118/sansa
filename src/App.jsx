@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Layout from "./Layout";
 import { Button } from "./components/UI";
 import s from "./styles/site.module.scss";
+const Admin = lazy(() => import("./pages/Admin/Admin"));
 const Home = lazy(() => import("./pages/Home/Home"));
 const Contact = lazy(() => import("./pages/Contact/Contact"));
 const BookAppointment = lazy(
@@ -56,6 +57,7 @@ export default function App() {
         }
       >
         <Routes>
+          <Route path="/admin/*" element={<Admin />} />
           <Route path="/" element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="contact" element={<Contact />} />

@@ -7,12 +7,16 @@ import ReCAPTCHA from "react-google-recaptcha";
 import { baseServerUrl } from "../constant";
 import { appointmentDepartments, hospital } from "../data/site";
 import s from "../styles/site.module.scss";
+import { track, captureLead, newLeadId } from "../utils/analytics";
 
 export default function AppointmentForm({ variant = "home" }) {
   const id = useId();
   const navigate = useNavigate();
   const captcha = useRef(null);
   const busy = useRef(false);
+  const started = useRef(false);
+  const leadId = useRef(null);
+  const formType = variant === "laser" ? "laser" : "consultation";
   const [data, setData] = useState({
     name: "",
     mobile: "",
@@ -60,6 +64,15 @@ export default function AppointmentForm({ variant = "home" }) {
     }
     busy.current = true;
     setLoading(true);
+    leadId.current ||= newLeadId();
+    track("form_submit", formType);
+    const lead = {
+      name: data.name.trim(),
+      mobile: data.mobile,
+      email: data.email,
+      department: data.department || "Derma Laser",
+    };
+    captureLead(leadId.current, formType, lead, "attempted");
     try {
       const response = await axios.post(
         `${baseServerUrl}api/send-email`,
@@ -67,8 +80,12 @@ export default function AppointmentForm({ variant = "home" }) {
         { headers: { "Content-Type": "application/json" }, timeout: 20000 },
       );
       if (response.status !== 200) throw new Error("Request was not accepted");
+      track("form_acknowledged", formType);
+      captureLead(leadId.current, formType, lead, "acknowledged");
       navigate("/thank-you", { state: { submitted: true } });
     } catch {
+      track("form_error", formType);
+      captureLead(leadId.current, formType, lead, "failed");
       setError(
         "Your request could not be sent. Please try again or call " +
           hospital.phone +
@@ -115,6 +132,12 @@ export default function AppointmentForm({ variant = "home" }) {
       id="form"
       className={s.formPanel}
       onSubmit={submit}
+      onFocus={() => {
+        if (!started.current) {
+          started.current = true;
+          track("form_start", formType);
+        }
+      }}
       aria-label="Specialist consultation request"
       aria-busy={loading}
     >

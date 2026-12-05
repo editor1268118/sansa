@@ -1,0 +1,22 @@
+[Unit]
+Description=SANSA dashboard API
+After=network.target
+
+[Service]
+Type=simple
+User=sansa-admin
+Group=sansa-admin
+WorkingDirectory=/opt/sansa-admin
+EnvironmentFile=/etc/sansa-admin.env
+ExecStart=/usr/bin/node server/admin-server.mjs
+Restart=on-failure
+RestartSec=5
+StateDirectory=sansa-admin
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

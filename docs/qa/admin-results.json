@@ -1,0 +1,14 @@
+{
+  "results": [
+    "Login and logout with HttpOnly session",
+    "Noindex dashboard metadata",
+    "Honest empty state",
+    "Real local API events reflected in page statistics",
+    "Lead status persisted through API",
+    "No outer page overflow at 390, 768 and 1440 pixels",
+    "Protected API rejects requests after logout",
+    "No browser runtime exceptions",
+    "Public route views and real form focus automatically recorded through the local API"
+  ],
+  "environment": "Local in-memory backend with test credentials; no production data"
+}

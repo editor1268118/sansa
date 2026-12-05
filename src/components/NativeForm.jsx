@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { appointmentDepartments } from "../data/site";
 import { FiArrowUpRight } from "react-icons/fi";
 import s from "../styles/site.module.scss";
+import { track, captureLead, newLeadId } from "../utils/analytics";
 
 export default function NativeForm({ contact = false }) {
   const [searchParams] = useSearchParams();
@@ -15,6 +16,7 @@ export default function NativeForm({ contact = false }) {
     : "";
   const [loading, setLoading] = useState(false);
   const locked = useRef(false);
+  const started = useRef(false);
   useEffect(() => {
     const reset = () => {
       locked.current = false;
@@ -41,13 +43,45 @@ export default function NativeForm({ contact = false }) {
       method="POST"
       aria-label={contact ? "Hospital enquiry" : "Appointment request"}
       aria-busy={loading}
-      onSubmit={(e) => {
+      onFocus={() => {
+        if (!started.current) {
+          started.current = true;
+          track("form_start", contact ? "contact" : "appointment");
+        }
+      }}
+      onSubmit={async (e) => {
+        e.preventDefault();
         if (locked.current) {
-          e.preventDefault();
           return;
         }
         locked.current = true;
         setLoading(true);
+        const form = e.currentTarget;
+        const fields = new FormData(form);
+        const type = contact ? "contact" : "appointment";
+        const name = contact
+          ? fields.get("name")
+          : `${fields.get("First Name")} ${fields.get("Last Name")}`;
+        try {
+          await Promise.all([
+            track("form_submit", type),
+            captureLead(
+              newLeadId(),
+              type,
+              {
+                name,
+                mobile: fields.get("Mobile") || "",
+                email: fields.get(contact ? "email" : "Email") || "",
+                department:
+                  fields.get(contact ? "department" : "Department") || "",
+              },
+              "attempted",
+            ),
+          ]);
+        } catch {
+          /* An unavailable tracker must not prevent the enquiry. */
+        }
+        HTMLFormElement.prototype.submit.call(form);
       }}
     >
       <span className={s.eyebrow}>

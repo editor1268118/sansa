@@ -6,6 +6,7 @@ import Footer from "./components/Footer/Footer";
 import usePageMeta from "./utils/usePageMeta";
 import { Button } from "./components/UI";
 import s from "./styles/site.module.scss";
+import TrafficTracking from "./components/TrafficTracking";
 export default function Layout() {
   const { pathname, hash } = useLocation();
   usePageMeta();
@@ -21,6 +22,7 @@ export default function Layout() {
   }, [pathname, hash]);
   return (
     <>
+      <TrafficTracking />
       <a href="#main-content" className={s.skipLink}>
         Skip to content
       </a>
