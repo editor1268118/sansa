@@ -19,13 +19,20 @@ export function createStore(filename) {
       email TEXT NOT NULL, department TEXT NOT NULL, path TEXT NOT NULL,
       outcome TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'New');
     CREATE INDEX IF NOT EXISTS leads_at ON leads(at);`);
+  if (
+    !db
+      .prepare("PRAGMA table_info(leads)")
+      .all()
+      .some((column) => column.name === "details")
+  )
+    db.exec("ALTER TABLE leads ADD COLUMN details TEXT");
   const event = db.prepare(
     "INSERT INTO events(at,kind,visitor,session,path,source,device,form) VALUES(?,?,?,?,?,?,?,?)",
   );
   const lead =
-    db.prepare(`INSERT INTO leads(id,at,updated,type,name,mobile,email,department,path,outcome)
-    VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
-    updated=excluded.updated, outcome=CASE WHEN leads.outcome='acknowledged' THEN leads.outcome ELSE excluded.outcome END`);
+    db.prepare(`INSERT INTO leads(id,at,updated,type,name,mobile,email,department,path,outcome,details)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+    updated=excluded.updated, outcome=CASE WHEN leads.outcome IN ('acknowledged','received') THEN leads.outcome ELSE excluded.outcome END`);
   return {
     db,
     event(data) {
@@ -53,6 +60,7 @@ export function createStore(filename) {
         data.department,
         data.path,
         data.outcome,
+        JSON.stringify(data.details || {}),
       );
     },
     report(days) {
@@ -66,7 +74,12 @@ export function createStore(filename) {
       const totalLeads = db
         .prepare("SELECT COUNT(*) AS count FROM leads WHERE at>=?")
         .get(since).count;
-      return buildReport({ events, leads, totalLeads, days, since });
+      const received = db
+        .prepare(
+          "SELECT type,COUNT(*) AS count FROM leads WHERE at>=? AND outcome='received' GROUP BY type",
+        )
+        .all(since);
+      return buildReport({ events, leads, totalLeads, received, days, since });
     },
     status(id, status) {
       return db

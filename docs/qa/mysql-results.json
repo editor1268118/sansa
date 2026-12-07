@@ -13,7 +13,9 @@
     "Report API requires login and reads MySQL records",
     "HTTP event acknowledgement waits for the database write",
     "Failed database write returns 503 instead of false success",
-    "Existing SQLite and website route tests also pass"
+    "Existing SQLite and website route tests also pass",
+    "Existing lead table migrated with details column without deleting records",
+    "Directly received enquiry details and received counts persist in MySQL"
   ],
   "productionConnectionVerified": false
 }

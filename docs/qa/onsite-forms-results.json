@@ -1,0 +1,11 @@
+{
+  "environment": "Local real HTTP backend with temporary in-memory database; no production enquiries",
+  "results": [
+    "Contact and appointment requests saved through actual website endpoint",
+    "Both forms stay on the website and open its thank-you page",
+    "Contact messages and appointment preferences visible in authenticated admin",
+    "Received counts come from persisted leads",
+    "No FormSubmit requests",
+    "No browser runtime exceptions"
+  ]
+}

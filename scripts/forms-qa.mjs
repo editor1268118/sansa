@@ -41,12 +41,13 @@ c.on(async (m) => {
       const callback = new URL(request.url).searchParams.get("onload");
       body = `window.grecaptcha={render:(node,options)=>{window.__qaCaptcha=options;node.textContent='Test-only security check';setTimeout(()=>options.callback('qa-captcha-token'),0);return 0;},reset:()=>{},getResponse:()=>'qa-captcha-token'};setTimeout(()=>window[${JSON.stringify(callback)}]?.(),0);`;
     } else if (request.method !== "OPTIONS") {
-      if (request.method === "POST") requests.push({
-        url: request.url,
-        method: request.method,
-        body: request.postData,
-        mode,
-      });
+      if (request.method === "POST")
+        requests.push({
+          url: request.url,
+          method: request.method,
+          body: request.postData,
+          mode,
+        });
       if (request.url.includes("formsubmit.co")) {
         type = "text/html";
         body = "<h1>Intercepted form service response</h1>";
@@ -55,7 +56,12 @@ c.on(async (m) => {
         if (mode === "failure") {
           status = 500;
           body = JSON.stringify({ error: "QA simulated server error" });
-        } else body = JSON.stringify({ message: "QA simulated acceptance" });
+        } else
+          body = JSON.stringify(
+            request.url.includes("/admin-api/enquiry")
+              ? { received: true, id: JSON.parse(request.postData).id }
+              : { message: "QA simulated acceptance" },
+          );
       }
     }
     console.log("INTERCEPT", request.method, request.url.split("?")[0]);
@@ -74,6 +80,7 @@ await c.send("Fetch.enable", {
     { urlPattern: "*recaptcha/api.js*" },
     { urlPattern: "https://api.sansahospital.com/*" },
     { urlPattern: "https://formsubmit.co/*" },
+    { urlPattern: "http://127.0.0.1:5174/admin-api/enquiry" },
   ],
 });
 const fill = async (values) =>
@@ -97,9 +104,12 @@ await c.send("Emulation.setDeviceMetricsOverride", {
 });
 await navigate(c, "http://127.0.0.1:5174/");
 await waitFor("!!window.__qaCaptcha");
-assert.deepEqual(await c.evaluate(
-  'Array.from(document.querySelector("select[name=department]").options).slice(1).map(o=>[o.text,o.value])',
-), departments);
+assert.deepEqual(
+  await c.evaluate(
+    'Array.from(document.querySelector("select[name=department]").options).slice(1).map(o=>[o.text,o.value])',
+  ),
+  departments,
+);
 await fill({
   name: "QA Test",
   mobile: "1234567890",
@@ -153,7 +163,9 @@ assert.deepEqual(Object.keys(payload).sort(), [
 ]);
 assert.equal(payload.department, "gastroenterology");
 assert.equal(payload.email, "");
-await waitFor('document.querySelector("main h1")?.textContent.includes("Your request has been sent")');
+await waitFor(
+  'document.querySelector("main h1")?.textContent.includes("Your request has been sent")',
+);
 assert.match(
   await c.evaluate("document.body.innerText"),
   /Your request has been sent/,
@@ -169,22 +181,39 @@ for (const [, department] of departments) {
   await submit();
   await waitFor('location.pathname==="/thank-you"');
   assert.equal(JSON.parse(requests.at(-1).body).department, department);
-  await waitFor('document.querySelector("main h1")?.textContent.includes("Your request has been sent")');
+  await waitFor(
+    'document.querySelector("main h1")?.textContent.includes("Your request has been sent")',
+  );
 }
-results.push("All seven homepage departments selectable and preserved in intercepted API submissions.");
+results.push(
+  "All seven homepage departments selectable and preserved in intercepted API submissions.",
+);
 for (const path of ["/Book-An-Appointment", "/contact"]) {
   for (const [department] of departments) {
-    await navigate(c, `http://127.0.0.1:5174${path}?department=${encodeURIComponent(department)}`);
-    await waitFor('!!document.querySelector("form select[name=Department],form select[name=department]")');
-    assert.deepEqual(await c.evaluate(
-      'Array.from(document.querySelector("form select[name=Department],form select[name=department]").options).slice(1).map(o=>o.text)',
-    ), departments.map(([name]) => name));
-    assert.equal(await c.evaluate(
-      'document.querySelector("form select[name=Department],form select[name=department]").value',
-    ), department);
+    await navigate(
+      c,
+      `http://127.0.0.1:5174${path}?department=${encodeURIComponent(department)}`,
+    );
+    await waitFor(
+      '!!document.querySelector("form select[name=Department],form select[name=department]")',
+    );
+    assert.deepEqual(
+      await c.evaluate(
+        'Array.from(document.querySelector("form select[name=Department],form select[name=department]").options).slice(1).map(o=>o.text)',
+      ),
+      departments.map(([name]) => name),
+    );
+    assert.equal(
+      await c.evaluate(
+        'document.querySelector("form select[name=Department],form select[name=department]").value',
+      ),
+      department,
+    );
   }
 }
-results.push("Appointment and contact forms include all seven departments and preselect each URL parameter.");
+results.push(
+  "Appointment and contact forms include all seven departments and preselect each URL parameter.",
+);
 await navigate(c, "http://127.0.0.1:5174/derma-laser");
 await waitFor("!!window.__qaCaptcha");
 await fill({ name: "QA123", mobile: "1234567890", email: "" });
@@ -222,30 +251,38 @@ await fill({
   "Preferred Date": "2027-12-01",
   "Preferred Time": "Morning",
 });
+mode = "failure";
 await submit();
-await waitFor('location.hostname==="formsubmit.co"');
-const native = new URLSearchParams(requests.at(-1).body);
-assert.deepEqual(
-  [...native.keys()].sort(),
-  [
-    "First Name",
-    "Last Name",
-    "Mobile",
-    "Email",
-    "Gender",
-    "Department",
-    "Preferred Date",
-    "Preferred Time",
-    "_captcha",
-    "_template",
-    "_next",
-  ].sort(),
+await waitFor('!!document.querySelector("form [role=alert]")');
+assert.equal(await c.evaluate("location.pathname"), "/Book-An-Appointment");
+assert.equal(
+  await c.evaluate('document.querySelector("input[name=Mobile]").value'),
+  "1234567890",
 );
-assert.equal(native.get("_next"), "http://127.0.0.1:5174/thank-you");
-assert.equal(native.get("Email"), "");
+const failedId = JSON.parse(requests.at(-1).body).id;
+mode = "slow";
+const nativeBefore = requests.length;
+await c.evaluate(
+  'document.querySelector("form").requestSubmit();document.querySelector("form").requestSubmit()',
+);
+await waitFor('location.pathname==="/thank-you"');
+await waitFor(
+  'document.querySelector("main h1")?.textContent.includes("Your request has been sent")',
+);
+assert.equal(requests.length, nativeBefore + 1);
+const native = JSON.parse(requests.at(-1).body);
+assert.equal(native.id, failedId);
+assert.equal(native.type, "appointment");
+assert.equal(native.email, "");
+assert.equal(native.preferredDate, "2027-12-01");
+assert.equal(native.preferredTime, "Morning");
+assert.equal(native.gender, "Others");
+assert.equal(native.consent, true);
+assert.equal(await c.evaluate("location.origin"), "http://127.0.0.1:5174");
 results.push(
-  "Native appointment exact field names, destination and thank-you redirect preserved.",
+  "Appointment uses the website endpoint, retains details on failure, deduplicates retries/clicks and opens its own thank-you page only after acknowledgement.",
 );
+mode = "success";
 await navigate(c, "http://127.0.0.1:5174/contact");
 await fill({
   name: "QA Test",
@@ -254,23 +291,23 @@ await fill({
   message: "Intercepted test only",
 });
 await submit();
-await waitFor('location.hostname==="formsubmit.co"');
-const enquiry = new URLSearchParams(requests.at(-1).body);
-assert.equal(enquiry.get("email"), "");
-assert.deepEqual(
-  [...enquiry.keys()].sort(),
-  [
-    "name",
-    "email",
-    "department",
-    "message",
-    "_captcha",
-    "_template",
-    "_next",
-  ].sort(),
+await waitFor('location.pathname==="/thank-you"');
+await waitFor(
+  'document.querySelector("main h1")?.textContent.includes("Your request has been sent")',
+);
+const enquiry = JSON.parse(requests.at(-1).body);
+assert.equal(enquiry.type, "contact");
+assert.equal(enquiry.email, "");
+assert.equal(enquiry.message, "Intercepted test only");
+assert.equal(enquiry.consent, true);
+assert.equal(await c.evaluate("location.origin"), "http://127.0.0.1:5174");
+assert.equal(
+  requests.filter((r) => r.method === "POST" && r.url.includes("formsubmit.co"))
+    .length,
+  0,
 );
 results.push(
-  "Native contact field names and FormSubmit destination preserved.",
+  "Contact message and optional email use the website endpoint; no FormSubmit POST or external navigation occurs.",
 );
 assert.deepEqual(interceptionErrors, []);
 fs.writeFileSync(

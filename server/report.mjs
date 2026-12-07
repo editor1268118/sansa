@@ -5,7 +5,17 @@ export function reportSince(days) {
   );
 }
 
-export function buildReport({ events, leads, totalLeads, days, since }) {
+export function buildReport({
+  events,
+  leads,
+  totalLeads,
+  received = [],
+  days,
+  since,
+}) {
+  const receivedCounts = Object.fromEntries(
+    received.map((row) => [row.type, Number(row.count)]),
+  );
   const views = events.filter((e) => e.kind === "pageview");
   const count = (items, key) =>
     Object.entries(
@@ -48,6 +58,7 @@ export function buildReport({ events, leads, totalLeads, days, since }) {
       visitors: new Set(views.map((e) => e.visitor)).size,
       sessions: new Set(views.map((e) => e.session)).size,
       leads: totalLeads,
+      received: received.reduce((sum, row) => sum + Number(row.count), 0),
       formStarts: events.filter((e) => e.kind === "form_start").length,
       attempts: events.filter((e) => e.kind === "form_submit").length,
       acknowledged: events.filter((e) => e.kind === "form_acknowledged").length,
@@ -66,6 +77,7 @@ export function buildReport({ events, leads, totalLeads, days, since }) {
     devices: count(views, "device"),
     forms: ["consultation", "appointment", "contact", "laser"].map((name) => ({
       name,
+      received: receivedCounts[name] || 0,
       starts: events.filter((e) => e.form === name && e.kind === "form_start")
         .length,
       attempts: events.filter(
@@ -77,6 +89,14 @@ export function buildReport({ events, leads, totalLeads, days, since }) {
       errors: events.filter((e) => e.form === name && e.kind === "form_error")
         .length,
     })),
-    leads,
+    leads: leads.map((lead) => {
+      let details = {};
+      try {
+        details = JSON.parse(lead.details || "{}");
+      } catch {
+        /* Legacy lead without details. */
+      }
+      return { ...lead, details };
+    }),
   };
 }

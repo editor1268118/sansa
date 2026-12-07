@@ -9,8 +9,8 @@
     "Appointment and contact forms include all seven departments and preselect each URL parameter.",
     "Laser name validation and original empty-department payload preserved.",
     "Legacy /page accepts non-Gmail email and keeps API integration.",
-    "Native appointment exact field names, destination and thank-you redirect preserved.",
-    "Native contact field names and FormSubmit destination preserved."
+    "Appointment uses the website endpoint, retains details on failure, deduplicates retries/clicks and opens its own thank-you page only after acknowledgement.",
+    "Contact message and optional email use the website endpoint; no FormSubmit POST or external navigation occurs."
   ],
   "requests": [
     {
@@ -80,15 +80,21 @@
       "mode": "success"
     },
     {
-      "url": "https://formsubmit.co/info@sansahospital.com",
+      "url": "http://127.0.0.1:5174/admin-api/enquiry",
       "method": "POST",
-      "body": "First+Name=QA&Last+Name=Test&Mobile=1234567890&Email=&Gender=Others&Department=Dermatology&Preferred+Date=2027-12-01&Preferred+Time=Morning&_captcha=false&_template=table&_next=http%3A%2F%2F127.0.0.1%3A5174%2Fthank-you",
-      "mode": "success"
+      "body": "{\"id\":\"ebd31c40-b196-4c00-8806-213eda95c23a\",\"type\":\"appointment\",\"name\":\"QA Test\",\"mobile\":\"1234567890\",\"email\":\"\",\"department\":\"Dermatology\",\"message\":\"\",\"gender\":\"Others\",\"preferredDate\":\"2027-12-01\",\"preferredTime\":\"Morning\",\"consent\":true,\"website\":\"\",\"path\":\"/Book-An-Appointment\"}",
+      "mode": "failure"
     },
     {
-      "url": "https://formsubmit.co/info@sansahospital.com",
+      "url": "http://127.0.0.1:5174/admin-api/enquiry",
       "method": "POST",
-      "body": "name=QA+Test&email=&department=Gastroenterology&message=Intercepted+test+only&_captcha=false&_template=table&_next=http%3A%2F%2F127.0.0.1%3A5174%2Fthank-you",
+      "body": "{\"id\":\"ebd31c40-b196-4c00-8806-213eda95c23a\",\"type\":\"appointment\",\"name\":\"QA Test\",\"mobile\":\"1234567890\",\"email\":\"\",\"department\":\"Dermatology\",\"message\":\"\",\"gender\":\"Others\",\"preferredDate\":\"2027-12-01\",\"preferredTime\":\"Morning\",\"consent\":true,\"website\":\"\",\"path\":\"/Book-An-Appointment\"}",
+      "mode": "slow"
+    },
+    {
+      "url": "http://127.0.0.1:5174/admin-api/enquiry",
+      "method": "POST",
+      "body": "{\"id\":\"edb848b0-6524-4cbc-b512-2474539a744b\",\"type\":\"contact\",\"name\":\"QA Test\",\"mobile\":\"\",\"email\":\"\",\"department\":\"Gastroenterology\",\"message\":\"Intercepted test only\",\"gender\":\"\",\"preferredDate\":\"\",\"preferredTime\":\"\",\"consent\":true,\"website\":\"\",\"path\":\"/contact\"}",
       "mode": "success"
     }
   ]

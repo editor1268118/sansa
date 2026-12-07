@@ -28,6 +28,7 @@ const titles = {
   laser: "Laser enquiry",
 };
 const outcomes = {
+  received: "Saved on website",
   attempted: "Submission attempted",
   acknowledged: "API acknowledged",
   failed: "API request failed",
@@ -44,6 +45,10 @@ function exportLeads(leads) {
       "Page",
       "Delivery signal",
       "Status",
+      "Message",
+      "Gender",
+      "Preferred date",
+      "Preferred time",
     ],
     ...leads.map((l) => [
       date(l.at),
@@ -55,6 +60,10 @@ function exportLeads(leads) {
       l.path,
       outcomes[l.outcome],
       l.status,
+      l.details?.message,
+      l.details?.gender,
+      l.details?.preferredDate,
+      l.details?.preferredTime,
     ]),
   ];
   const cell = (value) =>
@@ -453,6 +462,7 @@ export default function Admin() {
                           <th>Form</th>
                           <th>Started</th>
                           <th>Attempts</th>
+                          <th>Saved on website</th>
                           <th>API acknowledged</th>
                           <th>API failures</th>
                         </tr>
@@ -463,6 +473,7 @@ export default function Admin() {
                             <td>{titles[f.name]}</td>
                             <td>{f.starts}</td>
                             <td>{f.attempts}</td>
+                            <td>{f.received || 0}</td>
                             <td>
                               {["appointment", "contact"].includes(f.name)
                                 ? "Unavailable"
@@ -479,10 +490,10 @@ export default function Admin() {
                     </table>
                   </div>
                   <p className={s.muted}>
-                    Activity is reported by the browser. API acknowledgement
-                    does not prove email delivery. Appointment and contact forms
-                    leave the site for FormSubmit; their delivery cannot be
-                    verified here.
+                    Saved-on-website counts confirm database receipt of
+                    appointment and contact enquiries. Other activity is
+                    reported by the browser. API acknowledgement does not prove
+                    email delivery.
                   </p>
                 </section>
                 <section className={s.panel}>
@@ -553,6 +564,23 @@ export default function Admin() {
                                 {outcomes[l.outcome]}
                               </span>
                               <span className={s.muted}>{l.path}</span>
+                              {l.details?.message && (
+                                <details>
+                                  <summary>Contact message</summary>
+                                  <p style={{ whiteSpace: "pre-wrap" }}>
+                                    {l.details.message}
+                                  </p>
+                                </details>
+                              )}
+                              {l.details?.preferredDate && (
+                                <span>
+                                  Preferred: {l.details.preferredDate} ·{" "}
+                                  {l.details.preferredTime}
+                                </span>
+                              )}
+                              {l.details?.gender && (
+                                <span>{l.details.gender}</span>
+                              )}
                             </td>
                             <td>
                               <select

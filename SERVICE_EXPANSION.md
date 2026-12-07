@@ -21,6 +21,11 @@ The shared profiles remain in `src/data/additional-services.js`. No experience f
 
 ## Validation
 
+### 7 December form submission fix
+
+- Appointment and contact forms submit directly to the website backend and remain on the SANSA domain. Database failures show an inline error and preserve entered values. Successful saves open the website's thank-you page. FormSubmit is no longer used by these forms.
+- The dashboard retains contact messages and appointment preferences in a migrated details field and labels confirmed database saves separately from legacy browser-observed attempts. Email notifications for these enquiries require a separate mail configuration.
+
 ### 14 November interface refinements
 
 - All department menus now derive from the website's shared specialty list, including Derma Laser. The obsolete separate booking hint for Cardiology/Surgical Oncology is removed. Browser checks cover all seven consultation payloads and every appointment/contact preselection.

@@ -25,10 +25,10 @@ export default function PrivacyPolicy() {
               When you submit an enquiry, our restricted administration
               dashboard stores your name, contact details, selected department
               and submission status to help our staff follow up. The dashboard
-              does not store the free-text contact message. Dashboard statistics
-              and enquiry records are retained for up to 180 days. Existing
-              email and form providers may retain their own records as described
-              below.
+              stores contact messages and preferred appointment details to help
+              staff respond. Dashboard statistics and enquiry records are
+              retained for up to 180 days. Existing email and form providers may
+              retain their own records as described below.
             </p>
             {policy.map((block, i) =>
               block.type === "h2" ? (

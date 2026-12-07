@@ -10,6 +10,7 @@ import path from "node:path";
 import { createStore } from "./store.mjs";
 import { createStaticHandler } from "./static.mjs";
 import { createConfiguredStore } from "./database.mjs";
+import { validateEnquiry } from "./enquiries.mjs";
 
 export function hashPassword(password, salt = randomBytes(16).toString("hex")) {
   return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
@@ -134,12 +135,22 @@ export function createAdminServer(config) {
         let raw = "";
         for await (const chunk of req) {
           raw += chunk;
-          if (Buffer.byteLength(raw) > 8192)
+          if (Buffer.byteLength(raw) > 16384)
             return reply(413, { error: "Request too large" });
         }
         body = JSON.parse(raw || "{}");
         if (!body || Array.isArray(body) || typeof body !== "object")
           throw new Error("Invalid input");
+      }
+      if (url.pathname === "/admin-api/enquiry" && req.method === "POST") {
+        if (limit(ip, "enquiry", 20, 60000))
+          return reply(429, {
+            error: "Too many requests. Please wait a minute or call our team.",
+          });
+        const result = validateEnquiry(body);
+        if (result.error) return reply(400, { error: result.error });
+        await store.lead({ ...result.lead, path: safePath(body.path) });
+        return reply(202, { received: true, id: result.lead.id });
       }
       if (url.pathname === "/admin-api/login" && req.method === "POST") {
         if (limit(ip, "login", 8, 900000))

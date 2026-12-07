@@ -40,6 +40,11 @@ export async function createMysqlStore(options) {
       outcome VARCHAR(24) NOT NULL, status VARCHAR(24) NOT NULL DEFAULT 'New',
       INDEX sansa_leads_at (at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    const [columns] = await pool.query(
+      "SHOW COLUMNS FROM sansa_leads LIKE 'details'",
+    );
+    if (!columns.length)
+      await pool.query("ALTER TABLE sansa_leads ADD COLUMN details TEXT NULL");
   } catch (e) {
     await pool.end();
     throw e;
@@ -63,8 +68,8 @@ export async function createMysqlStore(options) {
     async lead(data) {
       const now = new Date().toISOString();
       await pool.execute(
-        `INSERT INTO sansa_leads(id,at,updated,type,name,mobile,email,department,path,outcome) VALUES(?,?,?,?,?,?,?,?,?,?)
-        ON DUPLICATE KEY UPDATE updated=VALUES(updated), outcome=IF(outcome='acknowledged',outcome,VALUES(outcome))`,
+        `INSERT INTO sansa_leads(id,at,updated,type,name,mobile,email,department,path,outcome,details) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+        ON DUPLICATE KEY UPDATE updated=VALUES(updated), outcome=IF(outcome IN ('acknowledged','received'),outcome,VALUES(outcome))`,
         [
           data.id,
           now,
@@ -76,12 +81,13 @@ export async function createMysqlStore(options) {
           data.department,
           data.path,
           data.outcome,
+          JSON.stringify(data.details || {}),
         ],
       );
     },
     async report(days) {
       const since = reportSince(days);
-      const [[events], [leads], [counts]] = await Promise.all([
+      const [[events], [leads], [counts], [received]] = await Promise.all([
         pool.execute("SELECT * FROM sansa_events WHERE at>=? ORDER BY at,id", [
           since,
         ]),
@@ -92,11 +98,16 @@ export async function createMysqlStore(options) {
         pool.execute("SELECT COUNT(*) AS count FROM sansa_leads WHERE at>=?", [
           since,
         ]),
+        pool.execute(
+          "SELECT type,COUNT(*) AS count FROM sansa_leads WHERE at>=? AND outcome='received' GROUP BY type",
+          [since],
+        ),
       ]);
       return buildReport({
         events,
         leads,
         totalLeads: Number(counts[0].count),
+        received,
         days,
         since,
       });

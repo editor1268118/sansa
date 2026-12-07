@@ -5,7 +5,14 @@ export default defineConfig({
   plugins: [react()],
   cacheDir: ".vite-cache",
   server: {
-    watch: { ignored: ["**/.chrome-*/**", "**/docs/**", "**/server/data/**"] },
+    watch: {
+      ignored: [
+        "**/.chrome-*/**",
+        "**/.mysql-*/**",
+        "**/docs/**",
+        "**/server/data/**",
+      ],
+    },
     proxy: {
       "/admin-api": { target: "http://127.0.0.1:8787", changeOrigin: false },
     },

@@ -91,10 +91,32 @@ test(
         assert.equal(report.leads[0].outcome, "acknowledged");
         assert.equal(report.leads[0].name, lead.name);
         assert.equal(report.leads[0].email, "");
+        const enquiry = {
+          ...lead,
+          id: "contact-1234567890",
+          type: "contact",
+          outcome: "received",
+          details: { message: "Please call about availability." },
+        };
+        await store.lead(enquiry);
+        await store.lead(enquiry);
+        const receivedReport = await store.report(7);
+        assert.equal(receivedReport.totals.received, 1);
+        assert.equal(
+          receivedReport.forms.find((f) => f.name === "contact").received,
+          1,
+        );
+        assert.equal(
+          receivedReport.leads.find((l) => l.id === enquiry.id).details.message,
+          enquiry.details.message,
+        );
         await store.status(lead.id, "Booked");
         await store.close();
         store = await createMysqlStore(options);
-        assert.equal((await store.report(7)).leads[0].status, "Booked");
+        assert.equal(
+          (await store.report(7)).leads.find((l) => l.id === lead.id).status,
+          "Booked",
+        );
         await connection.execute(
           `UPDATE \`${options.database}\`.sansa_events SET at=? WHERE id=1`,
           ["2020-01-01T00:00:00.000Z"],
@@ -124,7 +146,10 @@ test(
         });
         assert.equal(response.status, 200);
         report = await response.json();
-        assert.equal(report.leads[0].status, "Booked");
+        assert.equal(
+          report.leads.find((l) => l.id === lead.id).status,
+          "Booked",
+        );
         const httpEvent = await fetch(base + "/event", {
           method: "POST",
           headers: { Origin: origin, "Content-Type": "application/json" },
