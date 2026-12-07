@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "main": "server/website.mjs",
   "scripts": {
     "start": "node --env-file-if-exists=.env.admin.local server/website.mjs",
     "admin:setup": "node server/setup.mjs",
@@ -25,6 +26,7 @@
     "aos": "^2.3.4",
     "axios": "^1.7.2",
     "flatpickr": "^4.6.13",
+    "mysql2": "^3.26.1",
     "prop-types": "^15.8.1",
     "react": "^18.2.0",
     "react-dom": "^18.3.1",

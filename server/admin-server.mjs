@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { createStore } from "./store.mjs";
 import { createStaticHandler } from "./static.mjs";
+import { createConfiguredStore } from "./database.mjs";
 
 export function hashPassword(password, salt = randomBytes(16).toString("hex")) {
   return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
@@ -24,7 +25,9 @@ export function createAdminServer(config) {
     throw new Error(
       "Set ADMIN_PASSWORD_HASH using npm run admin:setup before starting the admin server.",
     );
-  const store = createStore(config.database);
+  if (config.databaseDriver === "mysql" && !config.store)
+    throw new Error("Initialize MySQL before creating the server.");
+  const store = config.store || createStore(config.database);
   const sessions = new Map(),
     buckets = new Map();
   const allowed = new Set(config.origins);
@@ -54,10 +57,22 @@ export function createAdminServer(config) {
       if (value.expires < now) sessions.delete(key);
     for (const [key, value] of buckets)
       if (value.until < now) buckets.delete(key);
-    store.prune();
+    Promise.resolve()
+      .then(() => store.prune())
+      .catch(() =>
+        console.error(
+          "Dashboard retention cleanup failed; check the database connection.",
+        ),
+      );
   }, 3600000);
   timer.unref();
-  store.prune();
+  Promise.resolve()
+    .then(() => store.prune())
+    .catch(() =>
+      console.error(
+        "Dashboard retention cleanup failed; check the database connection.",
+      ),
+    );
   const server = http.createServer(async (req, res) => {
     if (
       serveWebsite &&
@@ -162,7 +177,7 @@ export function createAdminServer(config) {
           return reply(400, { error: "Invalid event" });
         if (limit(ip, "ingest", 180, 60000))
           return reply(429, { error: "Event limit reached" });
-        store.event({
+        await store.event({
           kind: body.kind,
           visitor: body.visitor,
           session: body.session,
@@ -191,7 +206,7 @@ export function createAdminServer(config) {
           return reply(400, { error: "Invalid lead" });
         if (limit(ip, "lead", 20, 60000))
           return reply(429, { error: "Lead limit reached" });
-        store.lead({
+        await store.lead({
           id: body.id,
           type: body.type,
           name: clean(body.name),
@@ -216,7 +231,7 @@ export function createAdminServer(config) {
         const days = Number(url.searchParams.get("days") || 30);
         if (![7, 30, 90, 180].includes(days))
           return reply(400, { error: "Invalid date range" });
-        return reply(200, store.report(days));
+        return reply(200, await store.report(days));
       }
       if (
         url.pathname.startsWith("/admin-api/leads/") &&
@@ -225,21 +240,28 @@ export function createAdminServer(config) {
         if (!["New", "Contacted", "Booked", "Closed"].includes(body.status))
           return reply(400, { error: "Invalid lead status" });
         return reply(
-          store.status(url.pathname.split("/").at(-1), body.status) ? 200 : 404,
+          (await store.status(url.pathname.split("/").at(-1), body.status))
+            ? 200
+            : 404,
           { status: body.status },
         );
       }
       return reply(404, { error: "Not found" });
     } catch (error) {
       console.error("Admin request failed:", error.message);
-      if (!res.headersSent) reply(400, { error: "Unable to process request." });
+      if (!res.headersSent)
+        reply(error instanceof SyntaxError ? 400 : 503, {
+          error: "Unable to process request. Please try again shortly.",
+        });
     }
   });
   server.headersTimeout = 15000;
   server.requestTimeout = 20000;
   server.on("close", () => {
     clearInterval(timer);
-    store.close();
+    Promise.resolve()
+      .then(() => store.close())
+      .catch(() => console.error("Dashboard database shutdown failed."));
   });
   return server;
 }
@@ -248,6 +270,34 @@ export function configFromEnv() {
     username: process.env.ADMIN_USER || "admin",
     passwordHash: process.env.ADMIN_PASSWORD_HASH,
     database: process.env.ADMIN_DATABASE || "server/data/sansa.sqlite",
+    databaseDriver:
+      process.env.ADMIN_DB_DRIVER ||
+      (process.env.DB_NAME || process.env.NODE_ENV === "production"
+        ? "mysql"
+        : "sqlite"),
+    mysql: {
+      host: process.env.DB_HOST || "127.0.0.1",
+      port: Number(process.env.DB_PORT || 3306),
+      user: process.env.DB_USER,
+      password: process.env.DB_PASSWORD,
+      database: process.env.DB_NAME,
+      ...(process.env.DB_SSL_CA
+        ? {
+            ssl: {
+              ca: process.env.DB_SSL_CA.replaceAll("\\n", "\n"),
+              rejectUnauthorized: true,
+            },
+          }
+        : {}),
+      ...(process.env.DB_SERVER_PUBLIC_KEY
+        ? {
+            serverPublicKey: process.env.DB_SERVER_PUBLIC_KEY.replaceAll(
+              "\\n",
+              "\n",
+            ),
+          }
+        : {}),
+    },
     origins: (
       process.env.ADMIN_ORIGINS ||
       "https://www.sansahospital.com,https://sansahospital.com,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000"
@@ -262,7 +312,11 @@ if (
   process.argv[1] &&
   fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
 ) {
-  const server = createAdminServer(configFromEnv());
+  const config = configFromEnv();
+  const server = createAdminServer({
+    ...config,
+    store: await createConfiguredStore(config),
+  });
   server.listen(
     Number(process.env.ADMIN_PORT || 8787),
     process.env.ADMIN_HOST || "127.0.0.1",

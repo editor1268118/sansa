@@ -1,0 +1,19 @@
+{
+  "environment": "Isolated local MySQL Community Server 8.4.3 on loopback; no Hostinger database accessed",
+  "driver": "mysql2 3.26.1",
+  "results": [
+    "Incomplete database settings rejected",
+    "Tables created automatically in a temporary database",
+    "Parameterized event and enquiry writes",
+    "UTF-8 patient names and optional blank email",
+    "Retry deduplication preserves acknowledgement",
+    "Page views, visitors, form attempts and lead totals aggregated",
+    "Follow-up status survives pool reconnect",
+    "Records older than 180 days pruned",
+    "Report API requires login and reads MySQL records",
+    "HTTP event acknowledgement waits for the database write",
+    "Failed database write returns 503 instead of false success",
+    "Existing SQLite and website route tests also pass"
+  ],
+  "productionConnectionVerified": false
+}

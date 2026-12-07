@@ -1,8 +1,11 @@
 import path from "node:path";
 import { createAdminServer, configFromEnv } from "./admin-server.mjs";
+import { createConfiguredStore } from "./database.mjs";
 
+const config = configFromEnv();
 const server = createAdminServer({
-  ...configFromEnv(),
+  ...config,
+  store: await createConfiguredStore(config),
   webRoot: path.resolve("dist"),
 });
 server.listen(
